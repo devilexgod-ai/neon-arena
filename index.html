@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON ARENA // Training Grounds</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101b;color:#eaf7ff;font-family:Arial,sans-serif}
+#game{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}
+.panel{position:absolute;background:rgba(5,14,27,.78);border:1px solid rgba(92,213,255,.35);border-radius:10px;padding:10px 14px;box-shadow:0 0 22px #00b7ff18}
+#top{top:14px;left:14px;display:flex;gap:18px;font-weight:bold;flex-wrap:wrap;font-size:12px;letter-spacing:1px}#help{left:14px;bottom:14px;max-width:360px;font-size:12px;line-height:1.55;color:#b9d5e8}
+#cross{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);opacity:.9}
+#cross:before,#cross:after{content:"";position:absolute;background:#bffaff;box-shadow:0 0 8px #00d9ff}
+#cross:before{width:2px;height:18px;left:9px;top:1px}#cross:after{height:2px;width:18px;left:1px;top:9px}
+#message{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:20px;font-weight:bold;text-shadow:0 2px 12px #00cfff;text-align:center}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#173c55eF,#030914f8);z-index:5} .card{backdrop-filter:blur(8px)} h1{font-size:clamp(34px,7vw,54px);text-shadow:0 0 24px #00dfff66}button{box-shadow:0 0 22px #00cfff35;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.card{width:min(520px,calc(100% - 32px));padding:28px;background:#0a1928;border:1px solid #1a789c;border-radius:18px;box-shadow:0 20px 80px #0009;text-align:center}
+h1{margin:0 0 8px;color:#8beaff;letter-spacing:2px}p{color:#c0d6e4;line-height:1.5}
+button{background:linear-gradient(90deg,#007ea8,#00b7bd);border:0;color:white;padding:13px 25px;border-radius:8px;font-weight:bold;font-size:15px;cursor:pointer}
+small{color:#8caabd}
+#mobile{position:fixed;bottom:20px;right:15px;display:none;gap:8px;pointer-events:auto}
+#mobile button{padding:15px;background:#0b7995bb}
+@media(pointer:coarse){#mobile{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="top" class="panel"><span>SCORE <b id="score">0</b></span><span>ENERGY <b id="energy">100</b></span><span>DRONES <b id="drones">5</b></span><span>WAVE <b id="wave">1</b></span></div>
+ <div id="cross"></div><div id="message"></div>
+ <div id="help" class="panel">WASD: move · Mouse: look · Click: energy tag · Space: jump · Shift: sprint · Esc: release mouse<br>Tag every drone to start the next wave. Energy recharges automatically. Stay inside the arena.</div>
+</div>
+<div id="mobile"><button id="left">◀</button><button id="forward">▲</button><button id="right">▶</button><button id="tag">TAG</button></div>
+<div id="start"><div class="card"><div style='font-size:11px;letter-spacing:5px;color:#6ceaff;margin-bottom:12px'>SIMULATION // 01</div><h1>NEON ARENA</h1><div style='font-size:12px;letter-spacing:3px;color:#6ceaff;margin:8px 0 18px'>TRAINING GROUNDS</div><p>ENTER THE TRAINING GROUNDS. Tag the moving holo-drones, build your streak, and clear as many waves as you can. No downloads or installs required.</p><p><small>LOW-END MODE · DESKTOP + MOBILE · FREE TO PLAY<br>Best on desktop. Click start, then click the arena to capture the mouse.</small></p><button id="play">START MATCH</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const canvas=document.getElementById('game'), start=document.getElementById('start');
+if(!window.THREE){document.querySelector('.card p').textContent='Three.js could not load. Check your internet connection and reload.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x071321);scene.fog=new THREE.Fog(0x071321,24,65);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,2,8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,.95));renderer.setSize(innerWidth,innerHeight);
+scene.add(new THREE.HemisphereLight(0x9edfff,0x172033,1.5));
+const light=new THREE.DirectionalLight(0xffffff,.8);light.position.set(6,12,5);scene.add(light);
+const mat=(c,e=0)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.8});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(44,44),mat(0x142538));floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
+const grid=new THREE.GridHelper(44,44,0x17627d,0x18374c);grid.position.y=.01;scene.add(grid);
+function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color,.18));m.position.set(x,y,z);scene.add(m);return m;}
+for(let i=-20;i<=20;i+=4){box(i,1,-21,2,2,1,0x153b53);box(i,1,21,2,2,1,0x153b53);box(-21,1,i,1,2,2,0x153b53);box(21,1,i,1,2,2,0x153b53);}
+for(let i=0;i<10;i++){let a=i*Math.PI/5;box(Math.cos(a)*12,1.2,Math.sin(a)*12,2.2,2.4,2.2,0x1a3850);}
+const player={x:0,z:7,y:1.7,yv:0,yaw:0,pitch:0};camera.position.set(player.x,player.y,player.z);
+const drones=[];const droneMat=mat(0x19dfff,1.5);
+for(let i=0;i<5;i++){let g=new THREE.Group();let core=new THREE.Mesh(new THREE.IcosahedronGeometry(.65,1),droneMat);g.add(core);let ring=new THREE.Mesh(new THREE.TorusGeometry(.9,.055,6,24),mat(0x70f6ff,1.4));ring.rotation.x=Math.PI/2;g.add(ring);let orb=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),mat(0xffffff,2));orb.position.y=.72;g.add(orb);g.position.set(Math.cos(i*1.25)*10,2+Math.sin(i)*.6,Math.sin(i*1.25)*10);scene.add(g);drones.push({mesh:g,active:true,phase:i*1.7});}
+let score=0,energy=100,keys={},locked=false,tagFlash=0,velX=0,velZ=0,wave=1,paused=false,roundDelay=0;
+const scoreEl=document.getElementById('score'),energyEl=document.getElementById('energy'),droneEl=document.getElementById('drones'),message=document.getElementById('message'),waveEl=document.getElementById('wave');
+function updateHud(){scoreEl.textContent=score;energyEl.textContent=Math.round(energy);droneEl.textContent=drones.filter(d=>d.active).length;waveEl.textContent=wave;}
+function lock(){canvas.requestPointerLock?.();}
+document.getElementById('play').onclick=()=>{start.style.display='none';lock();};
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===canvas);
+document.addEventListener('mousemove',e=>{if(!locked)return;player.yaw-=e.movementX*.0022;player.pitch-=e.movementY*.0022;player.pitch=Math.max(-1.15,Math.min(1.15,player.pitch));});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&player.y<=1.71)player.yv=6.2;if(e.code==='Escape')message.textContent='PAUSED · CLICK ARENA TO RESUME';});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+canvas.addEventListener('click',()=>{if(!locked){lock();return;}tag();});
+function tag(){if(energy<12)return;energy-=12;const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation).normalize();const ray=new THREE.Raycaster(camera.position,dir,0,24);let targets=drones.filter(d=>d.active).map(d=>d.mesh.children[0]);let hits=ray.intersectObjects(targets,false);if(hits.length){let d=drones.find(d=>d.mesh.children[0]===hits[0].object);if(d){d.active=false;scene.remove(d.mesh);score+=100;message.textContent='+100  CLEAN TAG';tagFlash=1;setTimeout(()=>{if(message.textContent.includes('CLEAN'))message.textContent='';},650);if(drones.every(x=>!x.active)){message.textContent='WAVE '+wave+' CLEARED';roundDelay=2.2;}}}updateHud();}
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;if(paused)return;
+let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=keys.ShiftLeft?8:5;
+let len=Math.hypot(forward,side)||1;forward/=len;side/=len;
+let fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw),rx=Math.cos(player.yaw),rz=-Math.sin(player.yaw);
+velX=(fx*forward+rx*side)*speed;velZ=(fz*forward+rz*side)*speed;
+player.x+=velX*dt;player.z+=velZ*dt;player.x=Math.max(-19,Math.min(19,player.x));player.z=Math.max(-19,Math.min(19,player.z));
+player.yv-=16*dt;player.y+=player.yv*dt;if(player.y<1.7){player.y=1.7;player.yv=0;}
+camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+drones.forEach((d,i)=>{if(!d.active)return;d.mesh.position.y=2.1+Math.sin(now*.0018+d.phase)*.45;d.mesh.position.x+=Math.sin(now*.00055+d.phase)*dt*(.7+wave*.06);d.mesh.position.z+=Math.cos(now*.00048+d.phase)*dt*(.7+wave*.06);d.mesh.position.x=Math.max(-15,Math.min(15,d.mesh.position.x));d.mesh.position.z=Math.max(-15,Math.min(15,d.mesh.position.z));d.mesh.rotation.y+=dt*(.65+wave*.04);d.mesh.rotation.z=Math.sin(now*.001+d.phase)*.15;});
+if(roundDelay>0){roundDelay-=dt;if(roundDelay<=0){wave++;let count=Math.min(5+wave,10);for(let i=0;i<count;i++){let g=new THREE.Group();let core=new THREE.Mesh(new THREE.IcosahedronGeometry(.58,1),mat(0x19dfff,1.5));g.add(core);let ring=new THREE.Mesh(new THREE.TorusGeometry(.82,.05,6,22),mat(0x70f6ff,1.4));ring.rotation.x=Math.PI/2;g.add(ring);let orb=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),mat(0xffffff,2));orb.position.y=.66;g.add(orb);g.position.set(Math.cos(i*6.28/count)*12,2,Math.sin(i*6.28/count)*12);scene.add(g);drones.push({mesh:g,active:true,phase:i*1.37+wave});}message.textContent='WAVE '+wave+' · '+count+' DRONES';updateHud();setTimeout(()=>{if(message.textContent.startsWith('WAVE'))message.textContent='';},1300);}}
+energy=Math.min(100,energy+dt*5);energyEl.textContent=Math.round(energy);renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+addEventListener('resize',resize);
+const touch=(id,code)=>{let b=document.getElementById(id);b.addEventListener('touchstart',e=>{e.preventDefault();keys[code]=true;},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();keys[code]=false;},{passive:false});};
+touch('left','KeyA');touch('right','KeyD');touch('forward','KeyW');document.getElementById('tag').onclick=tag;
+// Keep the render workload modest on older integrated graphics.
+window.addEventListener('blur',()=>{keys={};});
+updateHud();
+})();
+</script>
+</body></html>
